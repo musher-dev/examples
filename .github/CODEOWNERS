@@ -1,0 +1,16 @@
+# CODEOWNERS: which paths wait for a code owner's review.
+#
+# A pull request that touches no path below merges on green checks alone
+# (`Validate / Required` and `Validate Pull Request / Title`), by whoever opened
+# it. One that touches a listed path also waits for @musher-dev/engineering.
+#
+# Owned, and why: the organization's common critical paths, which hold the gate
+# itself. The examples, scripts and pins are unowned on purpose.
+#   /.github/   workflows and this file
+#   /.config/   what the checks run and the commit rules they apply
+#
+# Never add a `*` catch-all, and every root-anchored path must exist. The
+# common paths are desired state in musher-dev/.github-private.
+
+/.github/   @musher-dev/engineering
+/.config/   @musher-dev/engineering

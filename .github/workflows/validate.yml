@@ -1,4 +1,8 @@
-name: CI
+name: Validate
+
+# `Validate / Required` is the one context the organization's `required-checks`
+# ruleset needs from this workflow. It runs on push to main too, so a red main
+# opens an issue (the Report job).
 
 on:
   push:
@@ -103,7 +107,7 @@ jobs:
       - run: shellcheck --shell=sh scripts/*.sh scripts/*/*.sh
 
   required:
-    name: CI / required
+    name: Validate / Required
     if: always()
     needs: [build, specs, api, shell]
     runs-on: ubuntu-latest
@@ -116,3 +120,42 @@ jobs:
           for r in $RESULTS; do
             [ "$r" = "success" ] || { echo "a required job reported '$r'"; exit 1; }
           done
+
+  # ===========================================================================
+  # Report: a red main alerts. Only on a push to main, only when Required
+  # failed, it opens one "main is red" issue or comments on the open one,
+  # naming the commit (whose subject names the merged pull request). The
+  # policy is to revert that squash commit first; any teammate may.
+  # ===========================================================================
+  report:
+    name: Report
+    needs: [required]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the "main is red" issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="main is red"
+          subject="${MESSAGE%%$'\n'*}"
+          body="Validate failed on main at ${SHA}: ${subject}
+
+          Run: ${RUN_URL}
+
+          Revert that squash commit first, then fix forward; any teammate may revert."
+          number="$(gh issue list --state open --search "\"${title}\" in:title" --json number,title \
+            --jq "map(select(.title == \"${title}\")) | first | .number // empty")"
+          if [ -n "${number}" ]; then
+            gh issue comment "${number}" --body "${body}"
+          else
+            gh issue create --title "${title}" --body "${body}"
+          fi

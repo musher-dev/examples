@@ -1,0 +1,21 @@
+# committed — commit message rules (COMMIT-01). Docs: https://github.com/crate-ci/committed
+# The pull request title check (.github/workflows/validate-pull-request.yml)
+# reads this file; the title becomes the squash commit on main.
+style = "conventional"
+subject_length = 72
+line_length = 0
+subject_capitalized = false
+subject_not_punctuated = true
+imperative_subject = true
+no_fixup = false
+no_wip = true
+allowed_types = ["feat", "fix", "docs", "chore", "refactor", "test", "ci"]
+allowed_scopes = [
+  "examples",  # the example directories and their READMEs
+  "scripts",   # scripts/ -- musher-apply.sh and the checks
+  "pins",      # pins/ -- the vendored contracts
+  "config",    # .config/ -- tool configuration
+  "repo",      # repository machinery and docs
+  "ci",        # .github/ -- workflows and CODEOWNERS
+  "deps",      # dependency updates
+]
